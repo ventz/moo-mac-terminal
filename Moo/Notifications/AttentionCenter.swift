@@ -70,7 +70,6 @@ final class AttentionCenter {
     @ObservationIgnored private var unreadSurfaces: Set<UUID> = []
     @ObservationIgnored private let integratesWithSystem: Bool
     @ObservationIgnored private var bannerDelegate: AttentionBannerDelegate?
-    @ObservationIgnored private var authorization: Task<Void, Never>?
     /// Brings up the herdr agent an entry came from. Replaceable for tests.
     @ObservationIgnored var openHerdrEntry: (UUID) -> Void = { HerdrMonitor.shared.focusPane(forEntry: $0) }
 
@@ -277,9 +276,24 @@ final class AttentionCenter {
             location: "Settings",
             isRead: false
         )
-        deliverBanner(for: item)
         guard integratesWithSystem, bannerDelegate != nil else { return }
-        AttentionAlerts.shared.alert(for: item, isTest: true)
+        let deliver = { [self] in
+            deliverBanner(for: item, isTest: true)
+            AttentionAlerts.shared.alert(for: item, isTest: true)
+        }
+        // The user is in Settings asking for a test: the right moment to
+        // explain banners and let macOS ask, if it never has. Called from the
+        // click itself so the explainer's modal never holds the main queue.
+        if AttentionDefaults.bannersEnabled,
+           BannerPermission.shared.state == .notAsked,
+           let request = BannerPermission.shared.explainAndRequest() {
+            Task {
+                _ = await request.value
+                deliver()
+            }
+        } else {
+            deliver()
+        }
     }
 
     private func didChange() {
@@ -352,8 +366,16 @@ final class AttentionCenter {
         UNUserNotificationCenter.current().delegate = delegate
     }
 
-    private func deliverBanner(for item: AttentionItem) {
+    private func deliverBanner(for item: AttentionItem, isTest: Bool = false) {
         guard integratesWithSystem, bannerDelegate != nil, AttentionDefaults.bannersEnabled else {
+            return
+        }
+        // Not allowed as far as Moo knows: post nothing and start no work per
+        // banner, so a host flooding notifications costs nothing here. One
+        // coalesced re-read catches a change made in System Settings.
+        let permission = BannerPermission.shared
+        guard permission.state == .allowed else {
+            permission.refreshIfIdle()
             return
         }
         let content = UNMutableNotificationContent()
@@ -372,14 +394,17 @@ final class AttentionCenter {
         )
 
         let center = UNUserNotificationCenter.current()
-        // Permission is asked the first time a banner is due, not at launch,
-        // so someone who never runs an agent is never prompted.
-        let authorization = self.authorization ?? Task {
-            _ = try? await center.requestAuthorization(options: [.alert, .sound])
-        }
-        self.authorization = authorization
+        // Never asks macOS here: a banner is usually due while the user is in
+        // another app, the worst moment for an unexplained prompt. Until they
+        // choose "Turn On Banners…" (BannerPermission), nothing is posted.
         Task {
-            await authorization.value
+            let status = await center.notificationSettings().authorizationStatus
+            guard BannerPermission.mayPost(status) else { return }
+            // The read above can take a moment: an entry cleared, read, or
+            // banners turned off meanwhile must not still pop up.
+            guard AttentionDefaults.bannersEnabled,
+                  isTest || items.contains(where: { $0.id == item.id && !$0.isRead })
+            else { return }
             try? await center.add(request)
         }
     }

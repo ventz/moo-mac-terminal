@@ -664,6 +664,22 @@ struct GeneralSettingsView: View {
                     Colors, fonts and the title bar are set per profile, under Profiles → Appearance.
                     """)
             }
+
+            Section {
+                LabeledContent {
+                    Link("Read more", destination: BannerPermission.documentationURL)
+                } label: {
+                    Text("The only permission Moo asks for up front is notifications, and it explains first.")
+                }
+            } header: {
+                Text("macOS Permissions")
+            } footer: {
+                Text("""
+                    macOS may also say Moo wants to "control your entire Mac" or record the screen.
+                    That request comes from a program running inside Moo, and Moo works without it.
+                    Whatever you grant Moo, every program you run in it gets too.
+                    """)
+            }
         }
         .formStyle(.grouped)
         .alert("Could Not Change Default Profile", isPresented: errorPresentation) {

@@ -125,7 +125,25 @@ final class AttentionStatusItem: NSObject, NSMenuDelegate {
         let banners = command("Show Banners", #selector(toggleBanners), enabled: true)
         banners.state = AttentionDefaults.bannersEnabled ? .on : .off
         menu.addItem(banners)
+        if let title = Self.permissionCommandTitle(
+            bannersEnabled: AttentionDefaults.bannersEnabled,
+            permission: BannerPermission.shared.state
+        ) {
+            menu.addItem(command(title, #selector(turnOnBanners), enabled: true))
+        }
         menu.addItem(command("Hide Menu Bar Icon", #selector(hideStatusItem), enabled: true))
+    }
+
+    /// Offered only while banners are wanted but macOS will not show them:
+    /// never asked ("Turn On Banners…" explains, then macOS asks), or
+    /// turned off in System Settings.
+    static func permissionCommandTitle(bannersEnabled: Bool, permission: BannerPermission.State) -> String? {
+        guard bannersEnabled else { return nil }
+        switch permission {
+        case .notAsked: return "Turn On Banners…"
+        case .denied: return "Banners Are Off in System Settings…"
+        case .allowed: return nil
+        }
     }
 
     static func unreadSummary(_ count: Int) -> String {
@@ -233,6 +251,10 @@ final class AttentionStatusItem: NSObject, NSMenuDelegate {
 
     @objc private func toggleBanners() {
         UserDefaults.standard.set(!AttentionDefaults.bannersEnabled, forKey: AttentionDefaults.showsBanners)
+    }
+
+    @objc private func turnOnBanners() {
+        BannerPermission.shared.explainAndRequest()
     }
 
     @objc private func hideStatusItem() {

@@ -8,7 +8,6 @@
 
 import AppKit
 import SwiftUI
-import UserNotifications
 
 struct NotificationsSettingsView: View {
     // Defaults must match AttentionDefaults and AttentionAlertSettings.
@@ -28,7 +27,7 @@ struct NotificationsSettingsView: View {
     @AppStorage(AttentionDefaults.marksFailedCommands) private var marksFailedCommands =
         AttentionDefaults.defaultMarksFailedCommands
 
-    @State private var bannersDenied = false
+    private var permission = BannerPermission.shared
     private let installedSounds = AttentionAlertSettings.availableSounds()
 
     var body: some View {
@@ -36,13 +35,24 @@ struct NotificationsSettingsView: View {
             Section {
                 Toggle("Show system banners", isOn: $showsBanners)
                     .settingsAnchor(.notifications, "Show system banners")
-                if showsBanners, bannersDenied {
+                if showsBanners, permission.state == .notAsked {
+                    HStack {
+                        Text("macOS has not been asked yet, so no banners appear.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Turn On Banners…") {
+                            permission.explainAndRequest()
+                        }
+                    }
+                }
+                if showsBanners, permission.state == .denied {
                     HStack {
                         Text("Banners are turned off for Moo in System Settings.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Button("Open System Settings", action: openSystemNotificationSettings)
+                        Button("Open System Settings") { BannerPermission.openNotificationSettings() }
                     }
                 }
                 Toggle("Show in menu bar", isOn: $showsStatusItem)
@@ -70,6 +80,9 @@ struct NotificationsSettingsView: View {
                         .fontWeight(.regular)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    Link("Which macOS permissions Moo asks for, and why", destination: BannerPermission.documentationURL)
+                        .font(.caption)
+                        .fontWeight(.regular)
                     Text("Visual")
                 }
             }
@@ -144,9 +157,9 @@ struct NotificationsSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .task { await refreshBannerAuthorization() }
+        .task { await permission.refresh() }
         .onChange(of: showsBanners) {
-            Task { await refreshBannerAuthorization() }
+            Task { await permission.refresh() }
         }
         .onChange(of: showsDockBadge) {
             AttentionCenter.shared.refreshDockBadge()
@@ -163,18 +176,5 @@ struct NotificationsSettingsView: View {
     private var soundChoices: [String] {
         guard !sound.isEmpty, !installedSounds.contains(sound) else { return installedSounds }
         return installedSounds + [sound]
-    }
-
-    private func refreshBannerAuthorization() async {
-        let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
-        bannersDenied = status == .denied
-    }
-
-    private func openSystemNotificationSettings() {
-        let bundleID = Bundle.main.bundleIdentifier ?? ""
-        guard let url = URL(
-            string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(bundleID)"
-        ) else { return }
-        NSWorkspace.shared.open(url)
     }
 }

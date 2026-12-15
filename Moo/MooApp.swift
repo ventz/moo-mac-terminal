@@ -35,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         AttentionCenter.shared.installBannerHandling()
+        BannerPermission.shared.startTracking()
         AttentionStatusItem.shared.install()
         SystemTransparency.shared.startObserving()
         FinderServiceProvider.shared.install()

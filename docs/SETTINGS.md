@@ -113,6 +113,14 @@ keyboard and window options that cannot differ per profile.
 | **Keep the tab strip opaque in every profile** | On · Off | **On** | The strip of tabs under the title bar stays solid even when a profile's terminal is translucent, so tab names stay readable. Off: each profile decides (Appearance → *Keep the tab strip opaque*). |
 | **Draw with Metal** | On · Off | **On** | Renders terminals on the GPU. Turn it off only to diagnose a drawing problem. |
 
+### macOS Permissions
+
+Not a setting: a note and a link to [PERMISSIONS.md](PERMISSIONS.md).
+The only permission Moo asks for up front is notifications, and it explains
+first. If macOS says Moo wants to "control your entire Mac" or record the
+screen, a program running inside Moo asked; Moo works without it. Whatever
+you grant Moo, every program you run in it gets too.
+
 ---
 
 ## Links & Markdown
@@ -189,7 +197,7 @@ the pane you are already looking at.
 
 | Setting | Options | Default | What it does |
 |---|---|---|---|
-| **Show system banners** | On · Off | **On** | A macOS notification banner. Needs permission in System Settings → Notifications; the page offers a button to open it when permission is off. |
+| **Show system banners** | On · Off | **On** | A macOS notification banner. Needs permission from macOS, which Moo never asks for unannounced: until you click **Turn On Banners…** (here, in the menu bar bell, or via **Send Test Notification**), Moo explains what banners are for, then macOS asks. Until then no banners appear; everything else on this page still works. If permission was turned off, the button opens System Settings instead. See [PERMISSIONS.md](PERMISSIONS.md). |
 | **Show in menu bar** | On · Off | **On** | The bell in the menu bar, listing everything waiting. |
 | **Show unread count on the Dock icon** | On · Off | **On** | A badge with the number waiting. |
 | **Bounce the Dock icon** | Off · Once · Until Moo is active | **Once** | Draws your eye to the Dock. |

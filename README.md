@@ -385,6 +385,11 @@ notarization, cutting a release, tracking upstream, and troubleshooting.
 **[docs/SETTINGS.md](docs/SETTINGS.md)**: every setting, page by page, with
 its options, its default and what it does.
 
+**[docs/PERMISSIONS.md](docs/PERMISSIONS.md)**: the macOS permission prompts
+that name Moo: notifications (the only one Moo asks for up front, explained
+first), and why macOS may say Moo wants to "control your entire Mac" when a
+program running inside it asks.
+
 **[docs/SHORTCUTS.md](docs/SHORTCUTS.md)**: every keyboard and mouse
 shortcut, grouped by windows, tabs, splits, terminal, Markdown previews and
 browser tabs.
